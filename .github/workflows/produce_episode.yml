@@ -58,10 +58,13 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
-      - name: Install FFmpeg & Chromium system libraries
+      - name: Install FFmpeg (only if missing)
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          echo "ffmpeg: $(ffmpeg -version | head -n 1)"
 
       - name: Install dependencies
         run: |
@@ -137,7 +140,7 @@ jobs:
           npx remotion render engine/index.ts Documentary out/episode.mp4 \
             --props=out/doc_props.json \
             --codec=h264 --crf=20 --pixel-format=yuv420p \
-            --concurrency=2
+            --concurrency=100%
 
       - name: 7. QA Check (Zero Frozen Frames + -14 LUFS + Contact Sheet)
         run: |
@@ -164,7 +167,7 @@ jobs:
               props_file.write_text(json.dumps({"manifest": manifest, "shortClip": s}))
               subprocess.run([
                   "npx", "remotion", "render", "engine/index.ts", "FunnelShort", str(out_mp4),
-                  f"--props={props_file}", "--codec=h264", "--crf=21", "--pixel-format=yuv420p", "--concurrency=2"
+                  f"--props={props_file}", "--codec=h264", "--crf=21", "--pixel-format=yuv420p", "--concurrency=100%"
               ], check=True)
           PY
 

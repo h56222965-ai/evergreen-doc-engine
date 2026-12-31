@@ -174,7 +174,6 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
     backgroundColor: tokens.bgDeep,
     color: tokens.textPrimary,
     fontFamily: tokens.fontSans,
-    filter: tokens.lutFilter,
     width: '100%',
     height: '100%',
     position: 'relative',

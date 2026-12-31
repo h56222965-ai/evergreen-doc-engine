@@ -34,15 +34,18 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install FFmpeg & Chromium dependencies
+      - name: Install FFmpeg & Chromium dependencies (only if missing)
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          echo "ffmpeg: $(ffmpeg -version | head -n 1)"
 
       - name: Install deps
         run: |
           npm ci --no-audit --no-fund || npm install --no-audit --no-fund
-          pip install requests pillow
+          pip install -q requests pillow
 
       - name: Render fast 720p preview MP4
         run: |
@@ -52,9 +55,12 @@ jobs:
             MAX_F=$(( ${{ github.event.inputs.duration_frames }} - 1 ))
             FRAMES_ARG="--frames=0-${MAX_F}"
           fi
+          T0=$(date +%s)
           npx remotion render engine/index.ts Documentary out/preview_720p.mp4 \
             --scale=0.6667 --codec=h264 --crf=26 --pixel-format=yuv420p \
-            --concurrency=2 $FRAMES_ARG
+            --concurrency=100% --log=info $FRAMES_ARG
+          T1=$(date +%s)
+          echo "RENDER_SECONDS=$((T1 - T0))" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Generate 4x3 Contact Sheet & QA Report
         run: |

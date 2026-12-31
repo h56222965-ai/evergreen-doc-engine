@@ -2,9 +2,8 @@ import { Config } from '@remotion/cli/config';
 
 // Optimized for headless Linux CPU runners (GitHub Actions ubuntu-latest)
 Config.setVideoImageFormat('jpeg');
-Config.setJpegQuality(90);
+Config.setJpegQuality(88);
 Config.setOverwriteOutput(true);
-Config.setChromiumOpenGlRenderer('swangle');
 Config.setChromiumDisableWebSecurity(true);
 Config.setMuted(false);
 Config.setPixelFormat('yuv420p');

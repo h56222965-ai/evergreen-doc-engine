@@ -47,7 +47,7 @@ export const InkSplashReveal: React.FC<{ payload: InkSplashRevealPayload; headli
   const displaySub = payload.subheadline || subheadline;
   const maskId = `ink-mask-${reactId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
-  // Surrounding organic splatter droplets
+  // Surrounding organic splatter droplets (frame-locked pure vector blobs for blazing CPU render speed)
   const droplets = [
     { cx: 28, cy: 36, r: 9, delay: 4 },
     { cx: 74, cy: 30, r: 12, delay: 6 },
@@ -55,6 +55,18 @@ export const InkSplashReveal: React.FC<{ payload: InkSplashRevealPayload; headli
     { cx: 22, cy: 70, r: 10, delay: 7 },
     { cx: 52, cy: 19, r: 6, delay: 11 },
     { cx: 48, cy: 82, r: 7, delay: 12 },
+    { cx: 36, cy: 26, r: 5.5, delay: 5 },
+    { cx: 66, cy: 74, r: 6.5, delay: 8 },
+    { cx: 18, cy: 52, r: 5, delay: 10 },
+    { cx: 83, cy: 48, r: 5.5, delay: 10 },
+  ];
+
+  // Organic multi-lobe silhouette cluster around center
+  const lobes = [
+    { cx: 44, cy: 45, rx: 0.34, ry: 0.28, rot: -14 },
+    { cx: 57, cy: 47, rx: 0.31, ry: 0.33, rot: 22 },
+    { cx: 50, cy: 57, rx: 0.35, ry: 0.25, rot: 8 },
+    { cx: 46, cy: 53, rx: 0.27, ry: 0.32, rot: -28 },
   ];
 
   return (
@@ -65,7 +77,7 @@ export const InkSplashReveal: React.FC<{ payload: InkSplashRevealPayload; headli
         padding: isVertical ? '0 64px' : '0 120px',
       }}
     >
-      {/* Expanding organic ink splatter wash */}
+      {/* Expanding organic ink splatter wash (pure vector — zero CPU displacement filter) */}
       <svg
         viewBox="0 0 100 100"
         preserveAspectRatio="xMidYMid slice"
@@ -78,22 +90,23 @@ export const InkSplashReveal: React.FC<{ payload: InkSplashRevealPayload; headli
         }}
       >
         <defs>
-          <filter id={`${maskId}-roughen`}>
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.06"
-              numOctaves="3"
-              seed="7"
-              result="noise"
-            />
-            <feDisplacementMap in="SourceGraphic" in2="noise" scale="11" />
-          </filter>
           <mask id={maskId}>
             <rect width="100" height="100" fill="black" />
-            <g filter={`url(#${maskId}-roughen)`}>
-              <circle cx="50" cy="50" r={radius * 0.42} fill="white" />
+            <g>
+              <circle cx="50" cy="50" r={radius * 0.38} fill="white" />
+              {lobes.map((l, i) => (
+                <ellipse
+                  key={`lobe-${i}`}
+                  cx={l.cx}
+                  cy={l.cy}
+                  rx={radius * l.rx}
+                  ry={radius * l.ry}
+                  transform={`rotate(${l.rot} ${l.cx} ${l.cy})`}
+                  fill="white"
+                />
+              ))}
               {droplets.map((d, i) => {
-                const dp = interpolate(frame, [d.delay, d.delay + 18], [0, 1], {
+                const dp = interpolate(frame, [d.delay, d.delay + 16], [0, 1], {
                   extrapolateLeft: 'clamp',
                   extrapolateRight: 'clamp',
                   easing: Easing.out(Easing.back(1.5)),
@@ -113,8 +126,19 @@ export const InkSplashReveal: React.FC<{ payload: InkSplashRevealPayload; headli
         </defs>
 
         {/* Ink halo ring */}
-        <g filter={`url(#${maskId}-roughen)`} opacity={0.38}>
-          <circle cx="50" cy="50" r={radius * 0.46} fill={inkColor} />
+        <g opacity={0.34}>
+          <circle cx="50" cy="50" r={radius * 0.44} fill={inkColor} />
+          {lobes.map((l, i) => (
+            <ellipse
+              key={`halo-${i}`}
+              cx={l.cx}
+              cy={l.cy}
+              rx={radius * (l.rx + 0.04)}
+              ry={radius * (l.ry + 0.04)}
+              transform={`rotate(${l.rot} ${l.cx} ${l.cy})`}
+              fill={inkColor}
+            />
+          ))}
         </g>
 
         {/* Masked archival photo or textured panel */}
