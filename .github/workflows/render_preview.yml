@@ -1,0 +1,74 @@
+name: Render 720p Preview & Contact-Sheet QA
+
+on:
+  workflow_dispatch:
+    inputs:
+      episode_dir:
+        description: "Episode folder under episodes/ (leave empty for built-in 9-trigger demo)"
+        required: false
+        default: ""
+      duration_frames:
+        description: "Optional frame cap for rapid preview (e.g. 450 = 15s at 30fps)"
+        required: false
+        default: "450"
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install FFmpeg & Chromium dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
+
+      - name: Install deps
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          pip install requests pillow
+
+      - name: Render fast 720p preview MP4
+        run: |
+          mkdir -p out
+          FRAMES_ARG=""
+          if [ -n "${{ github.event.inputs.duration_frames }}" ]; then
+            MAX_F=$(( ${{ github.event.inputs.duration_frames }} - 1 ))
+            FRAMES_ARG="--frames=0-${MAX_F}"
+          fi
+          npx remotion render engine/index.ts Documentary out/preview_720p.mp4 \
+            --scale=0.6667 --codec=h264 --crf=26 --pixel-format=yuv420p \
+            --concurrency=2 $FRAMES_ARG
+
+      - name: Generate 4x3 Contact Sheet & QA Report
+        run: |
+          python3 engine/director/qa_check.py \
+            --video out/preview_720p.mp4 \
+            --contact-sheet out/contact_sheet.jpg \
+            --output out/qa_report.json
+
+      - name: Upload short-lived preview & contact sheet (1 day retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-qa-bundle
+          path: |
+            out/preview_720p.mp4
+            out/contact_sheet.jpg
+            out/qa_report.json
+          retention-days: 1

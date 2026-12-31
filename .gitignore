@@ -1,0 +1,53 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Heavy rendered media & build outputs (never commit MP4s/WAVs!)
+out/
+build/
+tmp/
+dist/
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.flac
+*.ogg
+
+# Downloaded per-episode runtime caches
+episodes/*/cache/
+episodes/*/media/
+episodes/*/renders/
+episodes/*/audio/
+episodes/*/sfx/
+episodes/*/qa/
+
+# Secrets & credentials
+.env
+.env.local
+client_secret*.json
+token*.json
+youtube_token.json
+*.pem
+*.key
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+
+# Keep folder markers
+!references/.gitkeep
+!shared_assets/fonts/.gitkeep
+!shared_assets/luts/.gitkeep
+!shared_assets/sfx_cache/.gitkeep

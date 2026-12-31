@@ -1,0 +1,220 @@
+name: Produce Documentary Episode
+
+on:
+  workflow_dispatch:
+    inputs:
+      episode_dir:
+        description: "Path under episodes/ containing episode.json & script.txt"
+        required: true
+        default: "episodes/sample-wework"
+      dry_run:
+        description: "Simulate YouTube upload (keep true until OAuth secrets are verified)"
+        type: boolean
+        required: true
+        default: true
+      render_shorts:
+        description: "Extract and render top 3 Funnel Shorts (9:16)"
+        type: boolean
+        required: true
+        default: true
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: produce-episode-${{ github.event.inputs.episode_dir }}
+  cancel-in-progress: false
+
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      DRY_RUN: ${{ github.event.inputs.dry_run }}
+      FREESOUND_API_KEY: ${{ secrets.FREESOUND_API_KEY }}
+      PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      EP_DIR: ${{ github.event.inputs.episode_dir }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install FFmpeg & Chromium system libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
+
+      - name: Install dependencies
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          pip install -r requirements.txt
+
+      - name: Read episode config
+        id: meta
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          cfg = json.loads((Path(os.environ["EP_DIR"]) / "episode.json").read_text())
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"episode_id={cfg['episodeId']}\n")
+              f.write(f"title={cfg['title']}\n")
+              f.write(f"subtitle={cfg.get('subtitle', '')}\n")
+              f.write(f"theme={cfg.get('theme', 'crimson_empire')}\n")
+          PY
+
+      - name: 1. YouTube Policy & Monetization Safety Gate
+        run: |
+          python3 engine/director/safety_gate.py \
+            --script "$EP_DIR/script.txt" \
+            --title "${{ steps.meta.outputs.title }}" \
+            --output "$EP_DIR/qa/safety_report.json"
+
+      - name: 2. TTS Voiceover (-14 LUFS) & Word-Level Alignment
+        run: |
+          python3 engine/director/voice_and_align.py \
+            --script "$EP_DIR/script.txt" \
+            --out-audio "public/$EP_DIR/voiceover.mp3" \
+            --out-timestamps "$EP_DIR/cache/timestamps.json"
+
+      - name: 3. Scene Director (Anti-Repetition Manifest)
+        run: |
+          VOICE_ARG=""
+          if [ -f "public/$EP_DIR/voiceover.mp3" ]; then
+            VOICE_ARG="--voiceover $EP_DIR/voiceover.mp3"
+          fi
+          python3 engine/director/scene_director.py \
+            --episode-id "${{ steps.meta.outputs.episode_id }}" \
+            --title "${{ steps.meta.outputs.title }}" \
+            --subtitle "${{ steps.meta.outputs.subtitle }}" \
+            --theme "${{ steps.meta.outputs.theme }}" \
+            --script "$EP_DIR/script.txt" \
+            --timestamps "$EP_DIR/cache/timestamps.json" \
+            $VOICE_ARG \
+            --output "$EP_DIR/cache/scenes.json"
+
+      - name: 4. Copyright-Safe Visual Asset Collector
+        run: |
+          python3 engine/director/asset_collector.py \
+            --scenes "$EP_DIR/cache/scenes.json" \
+            --out-dir "public/$EP_DIR/media" \
+            --download || true
+
+      - name: 5. Real SFX Fetcher (Freesound API v2 — zero synthetic beeps)
+        run: |
+          python3 engine/director/freesound_sfx.py \
+            --scenes "$EP_DIR/cache/scenes.json" \
+            --out-dir "public/$EP_DIR/sfx"
+
+      - name: 6. Build Remotion Props & Render 1080p Documentary
+        run: |
+          mkdir -p out
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          manifest = json.loads((Path(os.environ["EP_DIR"]) / "cache/scenes.json").read_text())
+          Path("out/doc_props.json").write_text(json.dumps({"manifest": manifest}))
+          PY
+          npx remotion render engine/index.ts Documentary out/episode.mp4 \
+            --props=out/doc_props.json \
+            --codec=h264 --crf=20 --pixel-format=yuv420p \
+            --concurrency=2
+
+      - name: 7. QA Check (Zero Frozen Frames + -14 LUFS + Contact Sheet)
+        run: |
+          python3 engine/director/qa_check.py \
+            --video out/episode.mp4 \
+            --contact-sheet out/contact_sheet.jpg \
+            --output out/qa_report.json
+
+      - name: 8. Extract & Render Top 3 Funnel Shorts (9:16)
+        if: ${{ github.event.inputs.render_shorts == 'true' }}
+        run: |
+          python3 engine/director/shorts_extractor.py \
+            --scenes "$EP_DIR/cache/scenes.json" \
+            --output out/shorts_manifest.json \
+            --count 3
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          manifest = json.loads((Path(os.environ["EP_DIR"]) / "cache/scenes.json").read_text())
+          shorts = json.loads(Path("out/shorts_manifest.json").read_text())["shorts"]
+          for s in shorts:
+              props_file = Path(f"out/{s['shortId']}_props.json")
+              out_mp4 = Path(f"out/{s['shortId']}.mp4")
+              props_file.write_text(json.dumps({"manifest": manifest, "shortClip": s}))
+              subprocess.run([
+                  "npx", "remotion", "render", "engine/index.ts", "FunnelShort", str(out_mp4),
+                  f"--props={props_file}", "--codec=h264", "--crf=21", "--pixel-format=yuv420p", "--concurrency=2"
+              ], check=True)
+          PY
+
+      - name: 9. Publish Long-Form Documentary to YouTube
+        id: upload_doc
+        run: |
+          python3 publish/youtube_uploader.py \
+            --video out/episode.mp4 \
+            --title "${{ steps.meta.outputs.title }}" \
+            --description "${{ steps.meta.outputs.subtitle }}" \
+            --output out/upload_doc_receipt.json
+          LONG_URL=$(python3 -c 'import json; print(json.load(open("out/upload_doc_receipt.json"))["url"])')
+          echo "long_url=$LONG_URL" >> "$GITHUB_OUTPUT"
+
+      - name: 10. Publish Funnel Shorts (Linked to Long-Form Video)
+        if: ${{ github.event.inputs.render_shorts == 'true' }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          long_url = "${{ steps.upload_doc.outputs.long_url }}"
+          shorts = json.loads(Path("out/shorts_manifest.json").read_text())["shorts"]
+          for s in shorts:
+              mp4 = Path(f"out/{s['shortId']}.mp4")
+              subprocess.run([
+                  "python3", "publish/youtube_uploader.py",
+                  "--video", str(mp4),
+                  "--title", s["title"],
+                  "--description", s["hookText"],
+                  "--is-short",
+                  "--long-form-url", long_url,
+                  "--output", f"out/upload_{s['shortId']}.json"
+              ], check=True)
+          PY
+
+      - name: 11. Send Optional Telegram Status Alert
+        if: always()
+        run: |
+          STATUS="${{ job.status }}"
+          URL="${{ steps.upload_doc.outputs.long_url }}"
+          python3 publish/telegram_notifier.py \
+            --title "${{ steps.meta.outputs.title }}" \
+            --type "LONG-FORM + SHORTS (DRY_RUN=${DRY_RUN})" \
+            --status "$STATUS" \
+            --url "$URL" || true
+
+      - name: 12. Post-Publish Cleanup (Local Media + Stale Actions Artifacts)
+        if: always()
+        run: |
+          python3 publish/cleanup_artifacts.py \
+            --paths out public/"$EP_DIR" "$EP_DIR/cache" "$EP_DIR/qa" \
+            --purge-gh-artifacts \
+            --older-than-hours 1 || true

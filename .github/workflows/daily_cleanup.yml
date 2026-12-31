@@ -1,0 +1,51 @@
+name: Daily Artifact Cleanup Failsafe
+
+on:
+  schedule:
+    # Runs daily at 04:00 UTC to keep Actions storage lean
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+    inputs:
+      older_than_hours:
+        description: "Delete Actions artifacts older than N hours"
+        required: true
+        default: "24"
+      dry_run:
+        description: "Preview deletions without removing anything"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install requests
+        run: pip install requests
+
+      - name: Purge stale GitHub Actions artifacts
+        run: |
+          HOURS="${{ github.event.inputs.older_than_hours || '24' }}"
+          DRY_FLAG=""
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            DRY_FLAG="--dry-run"
+          fi
+          python3 publish/cleanup_artifacts.py \
+            --purge-gh-artifacts \
+            --older-than-hours "$HOURS" \
+            $DRY_FLAG

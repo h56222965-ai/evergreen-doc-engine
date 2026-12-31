@@ -1,0 +1,21 @@
+# Core HTTP & media utilities
+requests>=2.32.3
+Pillow>=11.1.0
+pydantic>=2.10.6
+python-dotenv>=1.0.1
+
+# TTS & word-level alignment (edge-tts works CPU-only with zero API key; faster-whisper optional for local audio)
+edge-tts>=7.0.0
+mutagen>=1.47.0
+
+# Optional high-precision alignment (install in CI only when aligning external WAV/MP3)
+# faster-whisper>=1.1.0
+
+# YouTube Data API v3 OAuth uploader
+google-api-python-client>=2.160.0
+google-auth>=2.38.0
+google-auth-oauthlib>=1.2.1
+google-auth-httplib2>=0.2.0
+
+# Testing
+pytest>=8.3.4

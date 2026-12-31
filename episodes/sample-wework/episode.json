@@ -1,0 +1,20 @@
+{
+  "episodeId": "sample-wework-47b",
+  "title": "The $47 Billion Illusion: How WeWork Fooled Wall Street",
+  "subtitle": "From Manhattan loft to Chapter 11 bankruptcy — the real math behind Silicon Valley's wildest hype cycle.",
+  "theme": "wework_gold",
+  "fps": 30,
+  "tags": [
+    "documentary",
+    "wework",
+    "business history",
+    "wall street",
+    "startups",
+    "finance"
+  ],
+  "publish": {
+    "privacy": "private",
+    "categoryId": "27",
+    "extractShortsCount": 3
+  }
+}
