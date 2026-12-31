@@ -151,10 +151,9 @@ export const DepthLayerStack: React.FC<DepthLayerStackProps> = ({
     return {
       position: 'absolute',
       inset: 0,
-      transform: `translate3d(${tx}px, ${ty}px, ${cfg.zOffset}px) scale(${finalScale}) rotate(${rot}deg) rotateX(${cam.tiltXDeg * cfg.parallax}deg) rotateY(${cam.tiltYDeg * cfg.parallax}deg)`,
+      transform: `translate3d(${tx}px, ${ty}px, 0px) scale(${finalScale}) rotate(${rot}deg)`,
       transformOrigin: '50% 50%',
-      transformStyle: 'preserve-3d',
-      filter: blurPx > 0.1 ? `blur(${blurPx}px)` : undefined,
+      filter: role === 'bg' ? `blur(${blurPx}px)` : undefined,
       willChange: 'transform',
     };
   };
@@ -188,21 +187,15 @@ export const DepthLayerStack: React.FC<DepthLayerStackProps> = ({
               backgroundImage: `linear-gradient(to right, ${theme.gridColor} 1px, transparent 1px), linear-gradient(to bottom, ${theme.gridColor} 1px, transparent 1px)`,
               backgroundSize: '72px 72px',
               backgroundPosition: `${-t * 14}px ${t * 9}px`,
-              maskImage: 'radial-gradient(circle at 50% 50%, black 22%, transparent 86%)',
-              WebkitMaskImage: 'radial-gradient(circle at 50% 50%, black 22%, transparent 86%)',
+              opacity: 0.78,
             }}
           />
         )}
         {midground}
       </div>
 
-      {/* Layer 2: Hero Foreground Subject Plane (always razor sharp + realistic drop shadow) */}
-      <div
-        style={{
-          ...computeTransform('fg'),
-          filter: 'drop-shadow(0 28px 54px rgba(0, 0, 0, 0.72))',
-        }}
-      >
+      {/* Layer 2: Hero Foreground Subject Plane (always razor sharp; cards provide fast box-shadows) */}
+      <div style={computeTransform('fg')}>
         {foreground}
       </div>
 

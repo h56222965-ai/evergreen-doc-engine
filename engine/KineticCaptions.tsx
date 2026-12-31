@@ -61,9 +61,8 @@ export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
           gap: isVertical ? '8px 14px' : '6px 12px',
           padding: isVertical ? '16px 26px' : '12px 24px',
           borderRadius: 12,
-          backgroundColor: 'rgba(4, 5, 8, 0.72)',
-          backdropFilter: 'blur(6px)',
-          border: '1px solid rgba(255,255,255,0.08)',
+          backgroundColor: 'rgba(4, 5, 8, 0.86)',
+          border: '1px solid rgba(255,255,255,0.12)',
           boxShadow: '0 14px 36px rgba(0,0,0,0.65)',
         }}
       >

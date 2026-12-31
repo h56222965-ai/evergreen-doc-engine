@@ -47,8 +47,7 @@ export const OpticalPolish: React.FC<OpticalPolishProps> = ({
       {/* Animated 35mm Film Grain (pre-baked tileable PNG — ultra fast CPU compositing) */}
       <AbsoluteFill
         style={{
-          opacity: grainOpacity,
-          mixBlendMode: 'overlay',
+          opacity: grainOpacity * 0.7,
           backgroundImage: `url("${FILM_GRAIN_DATA_URI}")`,
           backgroundRepeat: 'repeat',
           backgroundSize: '128px 128px',
@@ -59,8 +58,7 @@ export const OpticalPolish: React.FC<OpticalPolishProps> = ({
       {/* Subtle Paper / Archival Fiber Overlay */}
       <AbsoluteFill
         style={{
-          opacity: paperOpacity,
-          mixBlendMode: 'soft-light',
+          opacity: paperOpacity * 0.85,
           backgroundImage: `repeating-linear-gradient(0deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 1px, transparent 1px, transparent 4px),
             repeating-linear-gradient(90deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 1px, transparent 1px, transparent 6px)`,
         }}
@@ -69,8 +67,7 @@ export const OpticalPolish: React.FC<OpticalPolishProps> = ({
       {/* Drifting Optical Light Leak */}
       <AbsoluteFill
         style={{
-          mixBlendMode: 'screen',
-          opacity: 0.22,
+          opacity: 0.16,
           background: `radial-gradient(circle at ${leakX}% ${leakY}%, ${theme.glowPrimary} 0%, transparent 44%)`,
         }}
       />
