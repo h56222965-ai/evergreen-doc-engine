@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useMemo } from 'react';
-import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { CameraMove } from '../types';
+import { MOTION_SPECS } from './motionSpecs';
 
 export interface CameraState {
   x: number;
@@ -37,8 +38,8 @@ export interface CameraRigProps {
 
 /**
  * Overlapping Null-Camera Rig.
- * Combines eased macro dolly/pan keyframes with multi-frequency organic
- * handheld drift so there are ZERO frozen frames anywhere in the documentary.
+ * Combines eased macro dolly/pan keyframes (cubic-bezier(0.22, 1, 0.36, 1))
+ * with frame-locked multi-frequency sinusoidal drift so there are ZERO frozen frames.
  */
 export const CameraRig: React.FC<CameraRigProps> = ({
   move,
@@ -65,7 +66,7 @@ export const CameraRig: React.FC<CameraRigProps> = ({
     const progress = interpolate(frame, [0, safeDur], [0, 1], {
       extrapolateLeft: 'clamp',
       extrapolateRight: 'clamp',
-      easing: Easing.bezier(0.22, 0.08, 0.18, 1.0),
+      easing: MOTION_SPECS.easing,
     });
 
     const t = frame / fps;

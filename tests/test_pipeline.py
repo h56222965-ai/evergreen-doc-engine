@@ -59,6 +59,18 @@ def test_scene_director_anti_repetition_and_word_sync() -> None:
     assert scenes[0]["trigger"] == "ink_splash_reveal"
     # Dollar amounts should map to counter_roll
     assert any(s["trigger"] == "counter_roll" for s in scenes)
+    # Every scene should declare a locked 12-18 frame TransitionLibrary transition
+    valid_transitions = {
+        "glass_pass_through",
+        "zoom_through",
+        "paper_tear",
+        "ink_splash",
+        "whip_pan",
+        "match_cut",
+    }
+    for sc in scenes:
+        assert sc["transition"] in valid_transitions
+        assert 12 <= sc["transitionFrames"] <= 18
 
 
 def test_shorts_extractor_selects_three_non_overlapping_shorts() -> None:

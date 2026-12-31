@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
 import { useCameraState } from './CameraRig';
+import { clampBgBlur, MOTION_SPECS } from './motionSpecs';
 import { useTheme } from './ThemeProvider';
 
 export type DepthLayerRole = 'bg' | 'mid' | 'fg' | 'overlay';
@@ -11,6 +12,7 @@ export interface DepthLayerStackProps {
   foreground: React.ReactNode;
   overlay?: React.ReactNode;
   focus?: 'bg' | 'mid' | 'fg';
+  bgBlurPx?: number;
   showGrid?: boolean;
   showDustMotes?: boolean;
   seed?: number;
@@ -20,10 +22,30 @@ const LAYER_CONFIG: Record<
   DepthLayerRole,
   { parallax: number; zOffset: number; scaleBoost: number; defaultBlur: number }
 > = {
-  bg: { parallax: 0.22, zOffset: -220, scaleBoost: 1.18, defaultBlur: 4.5 },
-  mid: { parallax: 0.56, zOffset: -70, scaleBoost: 1.07, defaultBlur: 1.2 },
-  fg: { parallax: 1.0, zOffset: 0, scaleBoost: 1.0, defaultBlur: 0 },
-  overlay: { parallax: 1.42, zOffset: 110, scaleBoost: 1.02, defaultBlur: 0.35 },
+  bg: {
+    parallax: MOTION_SPECS.parallax.bg,
+    zOffset: MOTION_SPECS.zOffsets.bg,
+    scaleBoost: MOTION_SPECS.scaleBoosts.bg,
+    defaultBlur: MOTION_SPECS.dofBlur.bgDefault,
+  },
+  mid: {
+    parallax: MOTION_SPECS.parallax.mid,
+    zOffset: MOTION_SPECS.zOffsets.mid,
+    scaleBoost: MOTION_SPECS.scaleBoosts.mid,
+    defaultBlur: MOTION_SPECS.dofBlur.mid,
+  },
+  fg: {
+    parallax: MOTION_SPECS.parallax.fg,
+    zOffset: MOTION_SPECS.zOffsets.fg,
+    scaleBoost: MOTION_SPECS.scaleBoosts.fg,
+    defaultBlur: MOTION_SPECS.dofBlur.fg,
+  },
+  overlay: {
+    parallax: MOTION_SPECS.parallax.overlay,
+    zOffset: MOTION_SPECS.zOffsets.overlay,
+    scaleBoost: MOTION_SPECS.scaleBoosts.overlay,
+    defaultBlur: MOTION_SPECS.dofBlur.overlay,
+  },
 };
 
 const DustMotes: React.FC<{ seed: number; color: string }> = ({ seed, color }) => {
@@ -85,7 +107,8 @@ const DustMotes: React.FC<{ seed: number; color: string }> = ({ seed, color }) =
 };
 
 /**
- * 4-Layer 2.5D Depth Stack with Gaussian DOF blur, parallax scaling, and atmospheric shadows.
+ * 4-Layer 2.5D Depth Stack with locked MOTION_SPECS parallax (0.25 / 0.60 / 1.00 / 1.25),
+ * background Gaussian DOF blur strictly 4px-8px, and crisp foreground focus.
  */
 export const DepthLayerStack: React.FC<DepthLayerStackProps> = ({
   background,
@@ -93,6 +116,7 @@ export const DepthLayerStack: React.FC<DepthLayerStackProps> = ({
   foreground,
   overlay,
   focus = 'fg',
+  bgBlurPx,
   showGrid = true,
   showDustMotes = true,
   seed = 1,
@@ -103,6 +127,8 @@ export const DepthLayerStack: React.FC<DepthLayerStackProps> = ({
   const { fps } = useVideoConfig();
   const t = frame / fps;
 
+  const lockedBgBlur = clampBgBlur(bgBlurPx);
+
   const computeTransform = (role: DepthLayerRole): React.CSSProperties => {
     const cfg = LAYER_CONFIG[role];
     const tx = cam.x * cfg.parallax;
@@ -112,12 +138,14 @@ export const DepthLayerStack: React.FC<DepthLayerStackProps> = ({
     const rot = cam.rotateDeg * (0.35 + cfg.parallax * 0.65);
 
     let blurPx = cfg.defaultBlur;
-    if (focus === role) {
+    if (role === 'bg') {
+      // Strictly keep background DOF blur inside 4px-8px
+      blurPx = lockedBgBlur;
+    } else if (role === 'fg') {
+      // Foreground is ALWAYS kept razor sharp
+      blurPx = MOTION_SPECS.dofBlur.fg;
+    } else if (focus === role) {
       blurPx = 0;
-    } else if (focus === 'bg' && role === 'fg') {
-      blurPx = 5.5;
-    } else if (focus === 'mid' && role === 'bg') {
-      blurPx = 3.2;
     }
 
     return {
@@ -168,11 +196,11 @@ export const DepthLayerStack: React.FC<DepthLayerStackProps> = ({
         {midground}
       </div>
 
-      {/* Layer 2: Hero Foreground Subject Plane with Realistic Drop Shadow */}
+      {/* Layer 2: Hero Foreground Subject Plane (always razor sharp + realistic drop shadow) */}
       <div
         style={{
           ...computeTransform('fg'),
-          filter: `${focus !== 'fg' ? 'blur(4px) ' : ''}drop-shadow(0 28px 54px rgba(0, 0, 0, 0.72))`,
+          filter: 'drop-shadow(0 28px 54px rgba(0, 0, 0, 0.72))',
         }}
       >
         {foreground}

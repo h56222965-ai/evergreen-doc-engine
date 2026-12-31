@@ -133,13 +133,25 @@ def main() -> int:
     parser.add_argument("--title", required=True)
     parser.add_argument("--description", default="")
     parser.add_argument("--tags", default="documentary,business,history")
-    parser.add_argument("--privacy", default=os.getenv("YOUTUBE_DEFAULT_PRIVACY", "private"))
+    parser.add_argument(
+        "--privacy",
+        default=os.getenv("YOUTUBE_DEFAULT_PRIVACY", "private"),
+        choices=["private", "unlisted", "public"],
+        help="Default is 'private' (Google API verification is required before automated 'public' uploads).",
+    )
     parser.add_argument("--category-id", default=os.getenv("YOUTUBE_CATEGORY_ID", "27"))
     parser.add_argument("--is-short", action="store_true")
     parser.add_argument("--long-form-url", default=None)
     parser.add_argument("--output", type=Path, default=None, help="Save upload receipt JSON")
     parser.add_argument("--live", action="store_true", help="Disable DRY_RUN and execute live upload")
     args = parser.parse_args()
+
+    if args.privacy == "public":
+        print(
+            "[youtube_uploader] NOTE: Automated 'public' uploads require a Google-verified "
+            "YouTube API OAuth project; unverified projects are locked to 'private'.",
+            file=sys.stderr,
+        )
 
     dry_run = _is_dry_run(args.live)
     body = build_metadata(

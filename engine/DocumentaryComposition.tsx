@@ -5,6 +5,7 @@ import { ThemeProvider } from './core/ThemeProvider';
 import { OpticalPolish } from './core/OpticalPolish';
 import { SceneRenderer } from './SceneRenderer';
 import { KineticCaptions } from './KineticCaptions';
+import { clampTransitionFrames } from './core/motionSpecs';
 
 const resolveAudio = (file: string): string =>
   /^https?:\/\//i.test(file) ? file : staticFile(file.replace(/^\/+/, ''));
@@ -33,10 +34,12 @@ export const DocumentaryComposition: React.FC<DocumentaryProps> = ({ manifest })
           <Audio src={resolveAudio(manifest.musicBedFile)} volume={0.14} loop />
         )}
 
-        {/* Word-Synced Documentary Scenes */}
+        {/* Word-Synced Documentary Scenes with 12-18 frame transition overlap */}
         {manifest.scenes.map((scene, idx) => {
+          const isLast = idx === manifest.scenes.length - 1;
+          const overlap = isLast ? 0 : clampTransitionFrames(scene.transitionFrames);
           const from = Math.max(0, Math.round(scene.startSec * fps));
-          const dur = Math.max(15, Math.round(scene.durationSec * fps));
+          const dur = Math.max(15, Math.round(scene.durationSec * fps) + overlap);
           return (
             <Sequence key={scene.id} from={from} durationInFrames={dur}>
               <SceneRenderer
@@ -44,6 +47,7 @@ export const DocumentaryComposition: React.FC<DocumentaryProps> = ({ manifest })
                 sceneIndex={idx}
                 durationInFrames={dur}
                 enableSfx={true}
+                overlapOut={!isLast}
               />
             </Sequence>
           );

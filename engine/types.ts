@@ -52,6 +52,16 @@ export const SfxCueSchema = z.object({
 });
 export type SfxCue = z.infer<typeof SfxCueSchema>;
 
+export const TransitionTypeSchema = z.enum([
+  'glass_pass_through',
+  'zoom_through',
+  'paper_tear',
+  'ink_splash',
+  'whip_pan',
+  'match_cut',
+]);
+export type SceneTransitionType = z.infer<typeof TransitionTypeSchema>;
+
 export const SceneSchema = z.object({
   id: z.string(),
   startSec: z.number().nonnegative(),
@@ -61,6 +71,8 @@ export const SceneSchema = z.object({
   subheadline: z.string().optional(),
   narration: z.string().optional(),
   trigger: TriggerTypeSchema,
+  transition: TransitionTypeSchema.optional(),
+  transitionFrames: z.number().int().min(12).max(18).optional(),
   accentColor: z.string().optional(),
   backgroundImage: z.string().optional(),
   midgroundLabel: z.string().optional(),

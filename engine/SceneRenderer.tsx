@@ -1,8 +1,10 @@
 import React from 'react';
-import { AbsoluteFill, Audio, Img, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Audio, Img, Sequence, staticFile, useVideoConfig } from 'remotion';
 import type { Scene } from './types';
 import { CameraRig } from './core/CameraRig';
 import { DepthLayerStack } from './core/DepthLayerStack';
+import { clampTransitionFrames } from './core/motionSpecs';
+import { SceneTransition, TRANSITION_TYPES } from './core/TransitionLibrary';
 import {
   BarChartRace,
   CounterRoll,
@@ -27,6 +29,7 @@ export interface SceneRendererProps {
   sceneIndex: number;
   durationInFrames: number;
   enableSfx?: boolean;
+  overlapOut?: boolean;
 }
 
 export const SceneRenderer: React.FC<SceneRendererProps> = ({
@@ -34,25 +37,12 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
   sceneIndex,
   durationInFrames,
   enableSfx = true,
+  overlapOut = true,
 }) => {
-  const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-
-  // Smooth cross-dissolve entrance & slight exit fade so cuts feel editorial
-  const fadeIn = interpolate(frame, [0, 9], [0, 1], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-  const fadeOut = interpolate(
-    frame,
-    [Math.max(durationInFrames - 8, 1), durationInFrames],
-    [1, 0.25],
-    {
-      extrapolateLeft: 'clamp',
-      extrapolateRight: 'clamp',
-    }
-  );
-  const sceneOpacity = Math.min(fadeIn, fadeOut);
+  const transitionType =
+    scene.transition ?? TRANSITION_TYPES[sceneIndex % TRANSITION_TYPES.length];
+  const transitionFrames = clampTransitionFrames(scene.transitionFrames);
 
   const payload = scene.payload ?? {};
   const headline = scene.headline ?? '';
@@ -141,7 +131,12 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
   };
 
   return (
-    <AbsoluteFill style={{ opacity: sceneOpacity }}>
+    <SceneTransition
+      type={transitionType}
+      transitionFrames={transitionFrames}
+      sceneDurationInFrames={durationInFrames}
+      overlapOut={overlapOut}
+    >
       <CameraRig move={scene.camera} durationInFrames={durationInFrames} seed={sceneIndex + 1}>
         <DepthLayerStack
           focus={scene.dofFocus ?? 'fg'}
@@ -197,6 +192,6 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
             </Sequence>
           );
         })}
-    </AbsoluteFill>
+    </SceneTransition>
   );
 };

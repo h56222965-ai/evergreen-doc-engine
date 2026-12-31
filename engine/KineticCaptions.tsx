@@ -82,7 +82,6 @@ export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
                 color: isActive ? theme.accentSecondary : theme.textPrimary,
                 textShadow: isActive ? `0 0 18px ${theme.glowSecondary}` : '0 2px 10px rgba(0,0,0,0.9)',
                 transform: isActive ? 'scale(1.06)' : 'scale(1)',
-                transition: 'none',
               }}
             >
               {item.word}

@@ -92,9 +92,11 @@ python3 engine/director/shorts_extractor.py --scenes out/scenes.json --output ou
 
 ---
 
-## Safety & Storage Guarantees
+## Safety, Motion & Storage Guarantees
 
-- **`DRY_RUN=true` by default** on both `youtube_uploader.py` and `produce_episode.yml`.
+- **Locked deterministic motion**: All transforms, blurs, masks, and opacities are driven strictly by Remotion's `useCurrentFrame()`, `interpolate()`, and `spring()` — **no** real-time GSAP tickers, `setTimeout`, or `requestAnimationFrame`.
+- **Locked motion specs** (`engine/core/motionSpecs.ts`): default easing `cubic-bezier(0.22, 1, 0.36, 1)`, parallax multipliers (`bg: 0.25`, `mid: 0.60`, `fg: 1.00`, `overlay: 1.25`), background DOF blur strictly `4px–8px` (foreground always sharp), and `12–18 frame` (@ 30 FPS) overlapping transitions in `engine/core/TransitionLibrary.tsx` (`glass_pass_through`, `zoom_through`, `paper_tear`, `ink_splash`, `whip_pan`, `match_cut`).
+- **`DRY_RUN=true` & `privacyStatus=private` by default** on `publish/youtube_uploader.py` and `produce_episode.yml`. **Google API verification is required before automated `public` uploads** (unverified YouTube Data API projects automatically lock uploaded videos to `private`).
 - **Zero synthetic SFX**: `freesound_sfx.py` never creates sine waves or Python beeps.
 - **Zero frozen frames**: `CameraRig` drives continuous multi-frequency parallax drift, and `qa_check.py` gates every render with FFmpeg `freezedetect`.
 - **Automatic cleanup**: Every production run deletes local MP4/cache files and purges stale GitHub Actions artifacts (`if: always()`), backed up by `daily_cleanup.yml`.

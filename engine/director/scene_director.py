@@ -39,6 +39,15 @@ ALL_TRIGGERS = [
     "red_strike_stamp",
 ]
 
+TRANSITION_TYPES = [
+    "ink_splash",
+    "glass_pass_through",
+    "paper_tear",
+    "zoom_through",
+    "whip_pan",
+    "match_cut",
+]
+
 CAMERA_PRESETS = [
     {"startX": 0, "endX": -22, "startY": 0, "endY": -8, "startZoom": 1.0, "endZoom": 1.12, "startRotate": -0.3, "endRotate": 0.25},
     {"startX": 18, "endX": -14, "startY": -8, "endY": 10, "startZoom": 1.03, "endZoom": 1.14, "startRotate": 0.25, "endRotate": -0.2},
@@ -253,6 +262,8 @@ def direct_episode(
                 "subheadline": beat,
                 "narration": beat,
                 "trigger": trigger,
+                "transition": TRANSITION_TYPES[idx % len(TRANSITION_TYPES)],
+                "transitionFrames": 15,
                 "midgroundLabel": midground,
                 "dofFocus": "fg",
                 "camera": CAMERA_PRESETS[idx % len(CAMERA_PRESETS)],

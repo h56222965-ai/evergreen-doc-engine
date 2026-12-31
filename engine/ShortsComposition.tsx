@@ -5,6 +5,7 @@ import { ThemeProvider } from './core/ThemeProvider';
 import { OpticalPolish } from './core/OpticalPolish';
 import { SceneRenderer } from './SceneRenderer';
 import { KineticCaptions } from './KineticCaptions';
+import { clampTransitionFrames } from './core/motionSpecs';
 
 const resolveAudio = (file: string): string =>
   /^https?:\/\//i.test(file) ? file : staticFile(file.replace(/^\/+/, ''));
@@ -49,10 +50,12 @@ export const ShortsComposition: React.FC<FunnelShortProps> = ({ manifest, shortC
           />
         )}
 
-        {/* Reframed 9:16 Documentary Scenes */}
+        {/* Reframed 9:16 Documentary Scenes with 12-18 frame transition overlap */}
         {overlappingScenes.map(({ scene, localStart, localDuration }, idx) => {
+          const isLast = idx === overlappingScenes.length - 1;
+          const overlap = isLast ? 0 : clampTransitionFrames(scene.transitionFrames);
           const from = Math.round(localStart * fps);
-          const dur = Math.max(15, Math.round(localDuration * fps));
+          const dur = Math.max(15, Math.round(localDuration * fps) + overlap);
           return (
             <Sequence key={`${scene.id}-short-${idx}`} from={from} durationInFrames={dur}>
               <SceneRenderer
@@ -60,6 +63,7 @@ export const ShortsComposition: React.FC<FunnelShortProps> = ({ manifest, shortC
                 sceneIndex={idx}
                 durationInFrames={dur}
                 enableSfx={true}
+                overlapOut={!isLast}
               />
             </Sequence>
           );

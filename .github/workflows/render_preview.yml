@@ -8,9 +8,9 @@ on:
         required: false
         default: ""
       duration_frames:
-        description: "Optional frame cap for rapid preview (e.g. 450 = 15s at 30fps)"
+        description: "Frame cap for rapid preview (900 = 30s at 30fps)"
         required: false
-        default: "450"
+        default: "900"
 
 permissions:
   contents: read
