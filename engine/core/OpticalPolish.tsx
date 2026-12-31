@@ -122,27 +122,28 @@ export const OpticalPolish: React.FC<OpticalPolishProps> = ({
         <div
           style={{
             position: 'absolute',
-            top: isVertical ? 56 : 64,
+            top: isVertical ? 64 : 'calc(4.5% + 28px)',
             left: isVertical ? 40 : 58,
             display: 'flex',
             alignItems: 'center',
             gap: 10,
-            opacity: 0.78,
+            opacity: 0.9,
             fontFamily: theme.fontMono,
-            fontSize: isVertical ? 18 : 15,
+            fontSize: isVertical ? 20 : 18,
             letterSpacing: '0.2em',
             textTransform: 'uppercase',
-            color: theme.textMuted,
+            color: theme.textPrimary,
+            textShadow: '0 2px 8px rgba(0,0,0,0.9)',
           }}
         >
           <span
             style={{
-              width: 8,
-              height: 8,
+              width: 9,
+              height: 9,
               borderRadius: '50%',
               backgroundColor: theme.accentPrimary,
               boxShadow: `0 0 12px ${theme.accentPrimary}`,
-              opacity: 0.6 + 0.4 * Math.sin(t * 4.2),
+              opacity: 0.65 + 0.35 * Math.sin(t * 4.2),
             }}
           />
           <span>{actLabel}</span>
@@ -154,13 +155,14 @@ export const OpticalPolish: React.FC<OpticalPolishProps> = ({
         <div
           style={{
             position: 'absolute',
-            top: 64,
+            top: isVertical ? 64 : 'calc(4.5% + 28px)',
             right: 58,
             fontFamily: theme.fontMono,
-            fontSize: 13,
+            fontSize: 15,
             letterSpacing: '0.16em',
             color: theme.textMuted,
-            opacity: 0.6,
+            opacity: 0.72,
+            textShadow: '0 2px 8px rgba(0,0,0,0.9)',
           }}
         >
           TC {String(Math.floor(t / 60)).padStart(2, '0')}:
